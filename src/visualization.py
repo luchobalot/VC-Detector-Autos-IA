@@ -1,4 +1,4 @@
-"""Dibujo de cajas y etiquetas, y guardado de capturas de ejemplo."""
+"""Cajas en el video y capturas."""
 
 from pathlib import Path
 from typing import Dict, List, Tuple
@@ -16,7 +16,6 @@ def draw_detection(
     red_percent: float,
     is_red: bool,
 ) -> None:
-    """Dibuja caja y etiqueta (ID y % de rojo) sobre el frame, in situ."""
     color = config.COLOR_RED_CAR if is_red else config.COLOR_OTHER_CAR
     x1, y1, x2, y2 = (int(v) for v in box)
     cv2.rectangle(frame, (x1, y1), (x2, y2), color, config.BOX_THICKNESS)
@@ -27,7 +26,7 @@ def draw_detection(
     )
     pad = config.LABEL_PADDING
     top = max(0, y1 - text_h - baseline - 2 * pad)
-    # Fondo del color de la caja para que el texto siempre se lea
+    # fondo para que se lea el texto
     cv2.rectangle(frame, (x1, top), (x1 + text_w + 2 * pad, top + text_h + baseline + 2 * pad),
                   color, -1)
     cv2.putText(frame, label, (x1 + pad, top + text_h + pad), cv2.FONT_HERSHEY_SIMPLEX,
@@ -35,13 +34,11 @@ def draw_detection(
 
 
 class CaptureCollector:
-    """Guarda el mejor recorte (confianza x area) de cada track para usar de evidencia."""
 
     def __init__(self):
         self._best: Dict[int, Tuple[float, np.ndarray]] = {}
 
     def update(self, track_id: int, crop: np.ndarray, confidence: float) -> None:
-        """Conserva el recorte si es el de mayor confianza x area visto para ese track."""
         score = confidence * crop.shape[0] * crop.shape[1]
         current = self._best.get(track_id)
         if current is None or score > current[0]:
@@ -49,17 +46,14 @@ class CaptureCollector:
 
     @staticmethod
     def _clear_old_captures(output_dir: Path) -> None:
-        """Borra capturas de corridas anteriores para no mezclar resultados."""
         for old in output_dir.glob(f"*{config.CAPTURE_EXTENSION}"):
             old.unlink()
 
     def _select(self, events: List[dict], decision: str, limit: int) -> List[dict]:
-        """Elige hasta limit eventos con esa decision."""
         chosen = [e for e in events if e["decision"] == decision and e["track_id"] in self._best]
         return chosen[:limit]
 
     def save(self, events: List[dict], output_dir: Path) -> int:
-        """Guarda capturas de aceptados y descartados; devuelve cuantas escribio."""
         output_dir = Path(output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
         self._clear_old_captures(output_dir)

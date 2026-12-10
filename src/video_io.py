@@ -1,4 +1,4 @@
-"""Lectura y escritura de video con OpenCV (recordar: OpenCV usa BGR)."""
+"""Lectura y escritura de video."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -11,12 +11,11 @@ import config
 
 
 class VideoError(Exception):
-    """Error al abrir, leer o escribir un video."""
+    pass
 
 
 @dataclass
 class VideoInfo:
-    """Datos basicos del video."""
 
     fps: float
     width: int
@@ -25,7 +24,6 @@ class VideoInfo:
 
 
 def find_default_video() -> Path:
-    """Devuelve el primer video de la carpeta video/ o lanza VideoError."""
     if not config.VIDEO_DIR.is_dir():
         raise VideoError(f"No existe la carpeta de videos: {config.VIDEO_DIR}")
     candidates = sorted(
@@ -40,7 +38,6 @@ def find_default_video() -> Path:
 
 
 def open_video(path: Path) -> Tuple[cv2.VideoCapture, VideoInfo]:
-    """Abre un video y devuelve el capturador junto con sus datos."""
     path = Path(path)
     if not path.is_file():
         raise VideoError(f"El archivo de video no existe: {path}")
@@ -64,7 +61,6 @@ def open_video(path: Path) -> Tuple[cv2.VideoCapture, VideoInfo]:
 def iter_frames(
     capture: cv2.VideoCapture, max_frames: Optional[int] = None
 ) -> Iterator[Tuple[int, np.ndarray]]:
-    """Genera (indice_de_frame, frame) hasta el final o hasta max_frames."""
     index = 0
     while max_frames is None or index < max_frames:
         ok, frame = capture.read()
@@ -75,7 +71,6 @@ def iter_frames(
 
 
 def read_frame_at(capture: cv2.VideoCapture, index: int) -> np.ndarray:
-    """Lee un frame puntual por indice."""
     capture.set(cv2.CAP_PROP_POS_FRAMES, index)
     ok, frame = capture.read()
     if not ok:
@@ -84,7 +79,6 @@ def read_frame_at(capture: cv2.VideoCapture, index: int) -> np.ndarray:
 
 
 def create_writer(path: Path, fps: float, width: int, height: int) -> cv2.VideoWriter:
-    """Crea el escritor del video anotado (crea la carpeta si falta)."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     fourcc = cv2.VideoWriter_fourcc(*config.OUTPUT_VIDEO_CODEC)

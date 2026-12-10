@@ -1,8 +1,8 @@
-# ByteTrack ajustado para trafico denso y camara fija
+# ByteTrack para trafico denso
 tracker_type: bytetrack
-track_high_thresh: 0.30  # primera asociacion
-track_low_thresh: 0.10   # segunda asociacion (autos parcialmente tapados)
-new_track_thresh: 0.40   # exige mas seguridad para crear un ID nuevo
-track_buffer: 60         # frames que se recuerda un auto perdido
+track_high_thresh: 0.30
+track_low_thresh: 0.10
+new_track_thresh: 0.40
+track_buffer: 60
 match_thresh: 0.80
 fuse_score: True

@@ -1,4 +1,4 @@
-"""Compara resultados/eventos.csv contra la anotacion manual (verdad.csv)."""
+"""Compara eventos.csv con la anotacion manual."""
 
 import argparse
 import sys
@@ -11,11 +11,10 @@ import config
 
 
 class EvaluationError(Exception):
-    """Error al leer los archivos de evaluacion."""
+    pass
 
 
 def parse_args() -> argparse.Namespace:
-    """Lee los argumentos de linea de comandos."""
     parser = argparse.ArgumentParser(description="Evaluacion contra anotacion manual.")
     parser.add_argument("--events", type=Path,
                         default=config.RESULTS_DIR / config.EVENTS_FILENAME)
@@ -26,7 +25,6 @@ def parse_args() -> argparse.Namespace:
 
 
 def read_csv(path: Path, required: List[str]) -> pd.DataFrame:
-    """Lee un CSV validando que exista y tenga las columnas necesarias."""
     if not path.is_file():
         raise EvaluationError(f"No existe el archivo: {path}")
     table = pd.read_csv(path)
@@ -37,7 +35,6 @@ def read_csv(path: Path, required: List[str]) -> pd.DataFrame:
 
 
 def interval_distance(second: float, start: float, end: float) -> float:
-    """Distancia de un segundo a un intervalo (0 si cae adentro)."""
     if second < start:
         return start - second
     if second > end:
@@ -47,10 +44,6 @@ def interval_distance(second: float, start: float, end: float) -> float:
 
 def match_events(truth: List[float], events: pd.DataFrame, tolerance: float
                  ) -> Tuple[List[Tuple[int, int]], List[int], List[int]]:
-    """Empareja uno a uno autos reales con eventos, priorizando los mas cercanos.
-
-    Devuelve (pares, indices_de_verdad_sin_par, indices_de_eventos_sin_par).
-    """
     candidates = []
     for gi, second in enumerate(truth):
         for ei, row in enumerate(events.itertuples()):
@@ -70,12 +63,10 @@ def match_events(truth: List[float], events: pd.DataFrame, tolerance: float
 
 
 def safe_ratio(numerator: int, denominator: int) -> float:
-    """Division que devuelve 0.0 si el denominador es cero."""
     return numerator / denominator if denominator else 0.0
 
 
 def main() -> int:
-    """Punto de entrada."""
     args = parse_args()
     try:
         events = read_csv(args.events, ["segundo_inicio", "segundo_fin", "decision", "track_id"])

@@ -1,4 +1,4 @@
-"""Script principal: detecta autos rojos en un video y registra los eventos."""
+"""Script principal."""
 
 import argparse
 import sys
@@ -17,7 +17,6 @@ from detector import CarTracker, DetectorError
 
 
 def parse_args() -> argparse.Namespace:
-    """Define y lee los argumentos de linea de comandos."""
     parser = argparse.ArgumentParser(description="Deteccion de autos rojos en video.")
     parser.add_argument("--video", type=Path, default=None,
                         help="Ruta del video (por defecto, el primero de video/).")
@@ -38,7 +37,6 @@ def parse_args() -> argparse.Namespace:
 
 
 def resolve_frame_limit(args: argparse.Namespace, fps: float) -> Optional[int]:
-    """Combina --max-frames y --max-seconds en un unico limite de frames."""
     limits = []
     if args.max_frames is not None:
         limits.append(args.max_frames)
@@ -48,7 +46,6 @@ def resolve_frame_limit(args: argparse.Namespace, fps: float) -> Optional[int]:
 
 
 def measure_detections(frame, detections, second, frame_index, builder, collector, red_threshold):
-    """Mide el rojo de cada auto del frame y devuelve (filas, datos_para_dibujar)."""
     rows, to_draw = [], []
     for det in detections:
         crop = preprocessing.crop_box(frame, det.box)
@@ -71,7 +68,6 @@ def measure_detections(frame, detections, second, frame_index, builder, collecto
 
 
 def draw_frame(frame, detections, builder) -> None:
-    """Dibuja los autos del frame usando la decision acumulada de cada track."""
     for det in detections:
         visualization.draw_detection(
             frame, det.box, det.track_id,
@@ -81,7 +77,6 @@ def draw_frame(frame, detections, builder) -> None:
 
 
 def save_csv(rows: List[dict], columns: List[str], path: Path) -> pd.DataFrame:
-    """Guarda filas como CSV con columnas fijas (aunque no haya filas)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     table = pd.DataFrame(rows, columns=columns)
     table.to_csv(path, index=False)
@@ -97,11 +92,6 @@ def run_pipeline(
     frame_limit: Optional[int] = None,
     save_outputs: bool = True,
 ) -> pd.DataFrame:
-    """Procesa un video completo y devuelve la tabla de eventos.
-
-    Con save_outputs=False solo escribe los CSV (sin video ni capturas),
-    que es lo que se usa en el barrido de umbrales.
-    """
     capture, info = video_io.open_video(video_path)
     tracker = CarTracker(model_name, confidence)
     builder = events.EventBuilder(red_threshold)
@@ -143,7 +133,6 @@ def run_pipeline(
 
 
 def count_decisions(events_table: pd.DataFrame, confidence: float) -> dict:
-    """Resume cuantos eventos hubo de cada tipo para una fila de la tabla comparativa."""
     decisions = events_table["decision"]
     return {
         "confianza": confidence,
@@ -155,7 +144,6 @@ def count_decisions(events_table: pd.DataFrame, confidence: float) -> dict:
 
 
 def run_sweep(args: argparse.Namespace, video_path: Path, frame_limit: Optional[int]) -> None:
-    """Corre el pipeline con cada umbral de confianza y guarda la tabla comparativa."""
     summary = []
     for confidence in config.CONFIDENCE_SWEEP:
         print(f"Barrido: confianza = {confidence:.2f}")
@@ -169,11 +157,10 @@ def run_sweep(args: argparse.Namespace, video_path: Path, frame_limit: Optional[
 
 
 def main() -> int:
-    """Punto de entrada. Devuelve el codigo de salida del proceso."""
     args = parse_args()
     try:
         video_path = args.video or video_io.find_default_video()
-        _, info = video_io.open_video(video_path)  # valida el video antes de cargar el modelo
+        _, info = video_io.open_video(video_path)
         frame_limit = resolve_frame_limit(args, info.fps)
         print(f"Video: {video_path} ({info.fps:.1f} fps, {info.total_frames} frames)")
         if args.sweep:

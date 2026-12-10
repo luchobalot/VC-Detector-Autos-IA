@@ -1,8 +1,4 @@
-"""Herramienta de calibracion de los rangos HSV del rojo.
-
-Modo grafico: ventana con trackbars y mascara en vivo.
-Modo sin pantalla (--headless): guarda mascaras de varios valores de prueba.
-"""
+"""Para ajustar los rangos HSV. Con --headless guarda mascaras en vez de abrir ventana."""
 
 import argparse
 import sys
@@ -21,7 +17,6 @@ TRACKBAR_NAMES = ("H min", "H max", "S min", "S max", "V min", "V max")
 
 
 def parse_args() -> argparse.Namespace:
-    """Lee los argumentos de linea de comandos."""
     parser = argparse.ArgumentParser(description="Calibracion de rangos HSV del rojo.")
     parser.add_argument("--video", type=Path, default=None,
                         help="Video del que se toma el frame (por defecto, el primero de video/).")
@@ -34,7 +29,6 @@ def parse_args() -> argparse.Namespace:
 
 
 def load_frame(video: Path, index: int) -> np.ndarray:
-    """Lee y preprocesa un frame del video."""
     capture, _ = video_io.open_video(video)
     try:
         return preprocessing.preprocess_frame(video_io.read_frame_at(capture, index))
@@ -43,7 +37,6 @@ def load_frame(video: Path, index: int) -> np.ndarray:
 
 
 def gui_available() -> bool:
-    """Prueba si OpenCV puede abrir ventanas en este entorno."""
     try:
         cv2.namedWindow(config.CALIBRATION_WINDOW_NAME)
         cv2.destroyWindow(config.CALIBRATION_WINDOW_NAME)
@@ -53,7 +46,6 @@ def gui_available() -> bool:
 
 
 def create_trackbars() -> None:
-    """Crea los seis trackbars inicializados con los valores de config.py."""
     initial = (config.HSV_LOWER[0], config.HSV_UPPER[0],
                config.HSV_LOWER[1], config.HSV_UPPER[1],
                config.HSV_LOWER[2], config.HSV_UPPER[2])
@@ -65,26 +57,22 @@ def create_trackbars() -> None:
 
 
 def read_trackbars() -> Tuple[Tuple[int, int, int], Tuple[int, int, int]]:
-    """Devuelve (lower, upper) segun la posicion actual de los trackbars."""
     h_min, h_max, s_min, s_max, v_min, v_max = (
         cv2.getTrackbarPos(n, config.CALIBRATION_WINDOW_NAME) for n in TRACKBAR_NAMES)
     return (h_min, s_min, v_min), (h_max, s_max, v_max)
 
 
 def window_is_open() -> bool:
-    """False si el usuario cerro la ventana con la X."""
     return cv2.getWindowProperty(config.CALIBRATION_WINDOW_NAME, cv2.WND_PROP_VISIBLE) >= 1
 
 
 def print_values(lower, upper) -> None:
-    """Imprime los valores listos para copiar a config.py."""
     print("\nCopia estos valores en src/config.py:")
     print(f"HSV_LOWER = {tuple(lower)}")
     print(f"HSV_UPPER = {tuple(upper)}")
 
 
 def run_gui(frame: np.ndarray) -> None:
-    """Muestra frame y mascara lado a lado hasta que el usuario cierra la ventana."""
     cv2.namedWindow(config.CALIBRATION_WINDOW_NAME, cv2.WINDOW_NORMAL)
     create_trackbars()
     print("Si H min > H max el rango da la vuelta (necesario para el rojo).")
@@ -102,7 +90,6 @@ def run_gui(frame: np.ndarray) -> None:
 
 
 def run_headless(frame: np.ndarray, output_dir: Path) -> None:
-    """Guarda el frame y una mascara por cada combinacion de S min y V min de prueba."""
     output_dir.mkdir(parents=True, exist_ok=True)
     cv2.imwrite(str(output_dir / "frame_original.png"), frame)
     for s_min in config.CALIBRATION_SWEEP_S_MIN:
@@ -115,7 +102,6 @@ def run_headless(frame: np.ndarray, output_dir: Path) -> None:
 
 
 def main() -> int:
-    """Punto de entrada."""
     args = parse_args()
     try:
         video = args.video or video_io.find_default_video()

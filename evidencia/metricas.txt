@@ -1,0 +1,9 @@
+Tolerancia: 1.5 s
+Autos rojos reales:        27
+Detectados correctamente:    25
+Falsos positivos:            4
+Falsos negativos:            2
+Precision:                   0.862
+Recall:                      0.926
+Segundos no detectados: [12.0, 182.0]
+Track IDs falsos positivos: [33, 384, 389, 395]
