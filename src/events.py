@@ -15,7 +15,8 @@ class Observation:
     frame: int
     second: float
     confidence: float
-    white_percent: float
+    red_percent: float
+    area: float
 
 
 @dataclass
@@ -32,9 +33,15 @@ def aggregate(values: List[float], method: str = config.AGGREGATION) -> float:
     if method == "mean":
         return float(np.mean(values))
     if method == "percentile":
-        # Percentil bajo: robusto a reflejos, que solo suben el blanco en parte del recorrido
+        # Percentil bajo: robusto a reflejos, que solo suben el rojo en parte del recorrido
         return float(np.percentile(values, config.AGGREGATION_PERCENTILE))
     raise ValueError(f"Metodo de agregacion desconocido: {method}")
+
+
+def reliable_percents(observations: List[Observation]) -> List[float]:
+    """Porcentajes de los frames donde la caja es lo bastante grande para confiar."""
+    minimum = config.MIN_AREA_FRACTION * max(o.area for o in observations)
+    return [o.red_percent for o in observations if o.area >= minimum]
 
 
 class EventBuilder:
@@ -42,11 +49,11 @@ class EventBuilder:
 
     def __init__(
         self,
-        white_threshold: float = config.WHITE_PERCENT_THRESHOLD,
+        red_threshold: float = config.RED_PERCENT_THRESHOLD,
         min_frames: int = config.MIN_FRAMES_FOR_DECISION,
         method: str = config.AGGREGATION,
     ):
-        self.white_threshold = white_threshold
+        self.red_threshold = red_threshold
         self.min_frames = min_frames
         self.method = method
         self.tracks: Dict[int, TrackHistory] = {}
@@ -56,26 +63,26 @@ class EventBuilder:
         self.tracks.setdefault(track_id, TrackHistory()).observations.append(observation)
 
     def running_percent(self, track_id: int) -> float:
-        """Porcentaje de blanco agregado hasta el momento para un track."""
-        values = [o.white_percent for o in self.tracks[track_id].observations]
+        """Porcentaje de rojo agregado hasta el momento para un track."""
+        values = reliable_percents(self.tracks[track_id].observations)
         return aggregate(values, self.method)
 
-    def is_white_so_far(self, track_id: int) -> bool:
+    def is_red_so_far(self, track_id: int) -> bool:
         """Decision provisional (para dibujar) con lo observado hasta ahora."""
-        return self.running_percent(track_id) >= self.white_threshold
+        return self.running_percent(track_id) >= self.red_threshold
 
     def _decide(self, history: TrackHistory, percent: float) -> str:
         """Decision final de un track segun cantidad de frames y porcentaje."""
         if len(history.observations) < self.min_frames:
             return config.DECISION_INSUFFICIENT
-        if percent >= self.white_threshold:
-            return config.DECISION_WHITE
-        return config.DECISION_NOT_WHITE
+        if percent >= self.red_threshold:
+            return config.DECISION_RED
+        return config.DECISION_NOT_RED
 
     def _build_event(self, track_id: int, history: TrackHistory) -> dict:
         """Arma la fila de evento de un track."""
         obs = history.observations
-        percent = aggregate([o.white_percent for o in obs], self.method)
+        percent = aggregate(reliable_percents(obs), self.method)
         return {
             "track_id": track_id,
             "frame_inicio": obs[0].frame,
@@ -83,7 +90,7 @@ class EventBuilder:
             "frame_fin": obs[-1].frame,
             "segundo_fin": round(obs[-1].second, 3),
             "confianza_media": round(float(np.mean([o.confidence for o in obs])), 4),
-            "porcentaje_blanco_medio": round(percent, 2),
+            "porcentaje_rojo_medio": round(percent, 2),
             "decision": self._decide(history, percent),
         }
 

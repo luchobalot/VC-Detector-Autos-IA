@@ -1,5 +1,8 @@
 ultralytics==8.3.40
 opencv-python==4.10.0.84
-numpy==1.26.4
-pandas==2.2.3
-lapx==0.5.11
+numpy==1.26.4; python_version < "3.13"
+numpy>=2.3; python_version >= "3.13"
+pandas==2.2.3; python_version < "3.13"
+pandas>=2.3.3; python_version >= "3.13"
+lapx==0.5.11; python_version < "3.13"
+lapx>=0.9; python_version >= "3.13"

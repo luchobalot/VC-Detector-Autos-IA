@@ -28,40 +28,51 @@ VIDEO_EXTENSIONS = (".mp4", ".avi", ".mov", ".mkv")
 # ---------------------------------------------------------------------------
 # Modelo y tracking
 # ---------------------------------------------------------------------------
-MODEL_NAME = "yolov8n.pt"
-CAR_CLASS_ID = 2  # id de la clase "car" en COCO
-CONFIDENCE_THRESHOLD = 0.25
-CONFIDENCE_SWEEP = (0.25, 0.50, 0.75)
-TRACKER_CONFIG = "bytetrack.yaml"
+MODEL_NAME = "yolo11s.pt"  # "yolo11m.pt" es mas preciso pero bastante mas lento
+# Clases COCO: 2 = car, 7 = truck. Se incluye truck porque YOLO suele etiquetar
+# asi a camionetas y SUV. Para contar solo "car", dejar (2,).
+VEHICLE_CLASS_IDS = (2, 7)
+INFERENCE_SIZE = 960  # lado mayor que ve el modelo; mas alto detecta autos mas chicos
+AGNOSTIC_NMS = True  # evita dos cajas (car y truck) sobre el mismo vehiculo
+# Bajo a proposito: ByteTrack usa las detecciones debiles para no perder autos tapados.
+CONFIDENCE_THRESHOLD = 0.15
+CONFIDENCE_SWEEP = (0.15, 0.30, 0.50)
+TRACKER_CONFIG = str(PROJECT_ROOT / "src" / "tracker_trafico.yaml")
 
 # ---------------------------------------------------------------------------
 # Preprocesamiento
 # ---------------------------------------------------------------------------
-MAX_WIDTH = 960  # ancho maximo del frame (px); si es menor no se agranda
+MAX_WIDTH = 1280  # ancho maximo del frame (px); si es menor no se agranda
 USE_BLUR = True
 BLUR_KERNEL_SIZE = 3  # debe ser impar
 
 # ---------------------------------------------------------------------------
-# Deteccion de color blanco (HSV en escala de OpenCV: H 0-179, S y V 0-255)
+# Deteccion de color rojo (HSV en escala de OpenCV: H 0-179, S y V 0-255)
 # ---------------------------------------------------------------------------
-HSV_LOWER = (0, 0, 200)
-HSV_UPPER = (179, 40, 255)
-# % minimo de pixeles blancos para decir "blanco". Ajustado con el video de prueba:
-# con 40 se perdian autos blancos subexpuestos (recall 0.33).
-WHITE_PERCENT_THRESHOLD = 23.0
+# El rojo esta en los dos extremos del tono. Si H minimo > H maximo, el rango
+# "da la vuelta": aca significa H en 165-179 o en 0-10.
+# Arranca en 165 porque el bordo tira a magenta; el tope 10 deja afuera el naranja.
+HSV_LOWER = (165, 90, 35)
+HSV_UPPER = (10, 255, 255)
+# % minimo de pixeles rojos para decir "rojo". Calibrado con el video de trafico: los rojos y bordo dan 14% o mas y los
+# naranjas, 5% o menos.
+RED_PERCENT_THRESHOLD = 13.0
 CENTER_ZONE_FRACTION = 0.6  # fraccion central del recorte que se mide
-MIN_BOX_SIDE_PX = 12  # recortes mas chicos que esto se ignoran
+MIN_BOX_SIDE_PX = 16  # recortes mas chicos que esto se ignoran
+# El color de un track se decide solo con los frames donde la caja alcanza esta
+# fraccion de su area maxima (auto cerca y visible, no lejano ni medio tapado).
+MIN_AREA_FRACTION = 0.4
 
 # ---------------------------------------------------------------------------
 # Eventos
 # ---------------------------------------------------------------------------
-MIN_FRAMES_FOR_DECISION = 4  # frames minimos de un track para decidir
-# "median", "mean" o "percentile". Se usa percentil bajo porque los autos grises
-# claros suben el % de blanco solo al pasar por zonas con reflejo.
-AGGREGATION = "percentile"
-AGGREGATION_PERCENTILE = 20
-DECISION_WHITE = "blanco"
-DECISION_NOT_WHITE = "no_blanco"
+MIN_FRAMES_FOR_DECISION = 5  # frames minimos de un track para decidir
+# "median", "mean" o "percentile". La mediana tolera frames con reflejo, sombra
+# u oclusion, que en trafico denso son frecuentes.
+AGGREGATION = "median"
+AGGREGATION_PERCENTILE = 50
+DECISION_RED = "rojo"
+DECISION_NOT_RED = "no_rojo"
 DECISION_INSUFFICIENT = "insuficiente"
 
 EVENT_COLUMNS = [
@@ -71,7 +82,7 @@ EVENT_COLUMNS = [
     "frame_fin",
     "segundo_fin",
     "confianza_media",
-    "porcentaje_blanco_medio",
+    "porcentaje_rojo_medio",
     "decision",
 ]
 FRAME_COLUMNS = [
@@ -79,28 +90,29 @@ FRAME_COLUMNS = [
     "segundo",
     "track_id",
     "confianza",
-    "porcentaje_blanco",
-    "es_blanco",
+    "porcentaje_rojo",
+    "es_rojo",
 ]
 SWEEP_COLUMNS = [
     "confianza",
     "tracks_totales",
-    "eventos_blancos",
-    "eventos_no_blancos",
+    "eventos_rojos",
+    "eventos_no_rojos",
     "eventos_insuficientes",
 ]
 
 # ---------------------------------------------------------------------------
 # Visualizacion y capturas (colores en BGR)
 # ---------------------------------------------------------------------------
-COLOR_WHITE_CAR = (0, 200, 0)  # verde
-COLOR_OTHER_CAR = (0, 0, 220)  # rojo
+COLOR_RED_CAR = (0, 0, 230)  # rojo
+COLOR_OTHER_CAR = (150, 150, 150)  # gris
 BOX_THICKNESS = 2
 FONT_SCALE = 0.5
 FONT_THICKNESS = 1
 LABEL_PADDING = 3
 OUTPUT_VIDEO_CODEC = "mp4v"
-MAX_CAPTURES_PER_GROUP = 10  # aceptados y descartados, cada grupo
+MAX_ACCEPTED_CAPTURES = 50
+MAX_REJECTED_CAPTURES = 15
 CAPTURE_EXTENSION = ".jpg"
 PROGRESS_EVERY_FRAMES = 50
 
@@ -112,8 +124,8 @@ CALIBRATION_WAIT_MS = 30
 CALIBRATION_QUIT_KEYS = (27, ord("q"))  # ESC o q
 HSV_H_MAX = 179
 HSV_SV_MAX = 255
-CALIBRATION_SWEEP_S_MAX = (20, 40, 60, 80)
-CALIBRATION_SWEEP_V_MIN = (160, 180, 200, 220)
+CALIBRATION_SWEEP_S_MIN = (70, 100, 130, 160)
+CALIBRATION_SWEEP_V_MIN = (30, 50, 80, 110)
 
 # ---------------------------------------------------------------------------
 # Evaluacion

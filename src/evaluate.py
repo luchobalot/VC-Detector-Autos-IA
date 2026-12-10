@@ -80,13 +80,16 @@ def main() -> int:
     try:
         events = read_csv(args.events, ["segundo_inicio", "segundo_fin", "decision", "track_id"])
         truth_table = read_csv(args.truth, [config.GROUND_TRUTH_COLUMN])
+        if truth_table.empty:
+            raise EvaluationError(
+                f"{args.truth} esta vacio: anota el segundo de cada auto rojo del video.")
     except EvaluationError as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
 
-    white_events = events[events["decision"] == config.DECISION_WHITE].reset_index(drop=True)
+    red_events = events[events["decision"] == config.DECISION_RED].reset_index(drop=True)
     truth = sorted(truth_table[config.GROUND_TRUTH_COLUMN].astype(float).tolist())
-    pairs, missed, extra = match_events(truth, white_events, args.tolerance)
+    pairs, missed, extra = match_events(truth, red_events, args.tolerance)
 
     true_positives = len(pairs)
     false_negatives = len(missed)
@@ -95,7 +98,7 @@ def main() -> int:
     recall = safe_ratio(true_positives, true_positives + false_negatives)
 
     print(f"Tolerancia: {args.tolerance} s")
-    print(f"Autos blancos reales:        {len(truth)}")
+    print(f"Autos rojos reales:        {len(truth)}")
     print(f"Detectados correctamente:    {true_positives}")
     print(f"Falsos positivos:            {false_positives}")
     print(f"Falsos negativos:            {false_negatives}")
@@ -104,7 +107,7 @@ def main() -> int:
     if missed:
         print("Segundos no detectados:", [truth[i] for i in missed])
     if extra:
-        print("Track IDs falsos positivos:", [int(white_events.loc[i, "track_id"]) for i in extra])
+        print("Track IDs falsos positivos:", [int(red_events.loc[i, "track_id"]) for i in extra])
     return 0
 
 

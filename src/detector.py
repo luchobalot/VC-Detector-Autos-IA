@@ -22,7 +22,7 @@ class Detection:
 
 
 class CarTracker:
-    """Envuelve un modelo YOLO y su tracker integrado (solo clase car)."""
+    """Envuelve un modelo YOLO y su tracker integrado (solo vehiculos)."""
 
     def __init__(self, model_name: str = config.MODEL_NAME,
                  confidence: float = config.CONFIDENCE_THRESHOLD):
@@ -47,7 +47,9 @@ class CarTracker:
         results = self.model.track(
             frame,
             persist=True,  # conserva los IDs entre frames
-            classes=[config.CAR_CLASS_ID],
+            classes=list(config.VEHICLE_CLASS_IDS),
+            imgsz=config.INFERENCE_SIZE,
+            agnostic_nms=config.AGNOSTIC_NMS,
             conf=self.confidence,
             tracker=config.TRACKER_CONFIG,
             verbose=False,

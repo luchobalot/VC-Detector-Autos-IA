@@ -1,4 +1,4 @@
-"""Script principal: detecta autos blancos en un video y registra los eventos."""
+"""Script principal: detecta autos rojos en un video y registra los eventos."""
 
 import argparse
 import sys
@@ -18,14 +18,14 @@ from detector import CarTracker, DetectorError
 
 def parse_args() -> argparse.Namespace:
     """Define y lee los argumentos de linea de comandos."""
-    parser = argparse.ArgumentParser(description="Deteccion de autos blancos en video.")
+    parser = argparse.ArgumentParser(description="Deteccion de autos rojos en video.")
     parser.add_argument("--video", type=Path, default=None,
                         help="Ruta del video (por defecto, el primero de video/).")
     parser.add_argument("--model", default=config.MODEL_NAME, help="Modelo YOLO a usar.")
     parser.add_argument("--conf", type=float, default=config.CONFIDENCE_THRESHOLD,
                         help="Umbral de confianza de la deteccion.")
-    parser.add_argument("--white-threshold", type=float, default=config.WHITE_PERCENT_THRESHOLD,
-                        help="Porcentaje minimo de blanco para considerar un auto blanco.")
+    parser.add_argument("--red-threshold", type=float, default=config.RED_PERCENT_THRESHOLD,
+                        help="Porcentaje minimo de rojo para considerar un auto rojo.")
     parser.add_argument("--max-frames", type=int, default=None,
                         help="Procesar solo los primeros N frames.")
     parser.add_argument("--max-seconds", type=float, default=None,
@@ -47,23 +47,24 @@ def resolve_frame_limit(args: argparse.Namespace, fps: float) -> Optional[int]:
     return min(limits) if limits else None
 
 
-def measure_detections(frame, detections, second, frame_index, builder, collector, white_threshold):
-    """Mide el blanco de cada auto del frame y devuelve (filas, datos_para_dibujar)."""
+def measure_detections(frame, detections, second, frame_index, builder, collector, red_threshold):
+    """Mide el rojo de cada auto del frame y devuelve (filas, datos_para_dibujar)."""
     rows, to_draw = [], []
     for det in detections:
         crop = preprocessing.crop_box(frame, det.box)
         if crop is None:
             continue
-        percent = color.white_percentage(crop)
-        builder.add(det.track_id, events.Observation(frame_index, second, det.confidence, percent))
+        percent = color.red_percentage(crop)
+        builder.add(det.track_id, events.Observation(
+            frame_index, second, det.confidence, percent, crop.shape[0] * crop.shape[1]))
         collector.update(det.track_id, crop, det.confidence)
         rows.append({
             "frame": frame_index,
             "segundo": round(second, 3),
             "track_id": det.track_id,
             "confianza": round(det.confidence, 4),
-            "porcentaje_blanco": round(percent, 2),
-            "es_blanco": percent >= white_threshold,
+            "porcentaje_rojo": round(percent, 2),
+            "es_rojo": percent >= red_threshold,
         })
         to_draw.append(det)
     return rows, to_draw
@@ -75,7 +76,7 @@ def draw_frame(frame, detections, builder) -> None:
         visualization.draw_detection(
             frame, det.box, det.track_id,
             builder.running_percent(det.track_id),
-            builder.is_white_so_far(det.track_id),
+            builder.is_red_so_far(det.track_id),
         )
 
 
@@ -92,7 +93,7 @@ def run_pipeline(
     output_dir: Path,
     model_name: str = config.MODEL_NAME,
     confidence: float = config.CONFIDENCE_THRESHOLD,
-    white_threshold: float = config.WHITE_PERCENT_THRESHOLD,
+    red_threshold: float = config.RED_PERCENT_THRESHOLD,
     frame_limit: Optional[int] = None,
     save_outputs: bool = True,
 ) -> pd.DataFrame:
@@ -103,7 +104,7 @@ def run_pipeline(
     """
     capture, info = video_io.open_video(video_path)
     tracker = CarTracker(model_name, confidence)
-    builder = events.EventBuilder(white_threshold)
+    builder = events.EventBuilder(red_threshold)
     collector = visualization.CaptureCollector()
     writer = None
     frame_rows: List[dict] = []
@@ -114,7 +115,7 @@ def run_pipeline(
             second = index / info.fps
             detections = tracker.track(frame)
             rows, valid = measure_detections(
-                frame, detections, second, index, builder, collector, white_threshold)
+                frame, detections, second, index, builder, collector, red_threshold)
             frame_rows.extend(rows)
 
             if save_outputs:
@@ -147,8 +148,8 @@ def count_decisions(events_table: pd.DataFrame, confidence: float) -> dict:
     return {
         "confianza": confidence,
         "tracks_totales": len(events_table),
-        "eventos_blancos": int((decisions == config.DECISION_WHITE).sum()),
-        "eventos_no_blancos": int((decisions == config.DECISION_NOT_WHITE).sum()),
+        "eventos_rojos": int((decisions == config.DECISION_RED).sum()),
+        "eventos_no_rojos": int((decisions == config.DECISION_NOT_RED).sum()),
         "eventos_insuficientes": int((decisions == config.DECISION_INSUFFICIENT).sum()),
     }
 
@@ -160,7 +161,7 @@ def run_sweep(args: argparse.Namespace, video_path: Path, frame_limit: Optional[
         print(f"Barrido: confianza = {confidence:.2f}")
         out_dir = args.output_dir / config.SWEEP_DIR.name / f"conf_{confidence:.2f}"
         table = run_pipeline(video_path, out_dir, args.model, confidence,
-                             args.white_threshold, frame_limit, save_outputs=False)
+                             args.red_threshold, frame_limit, save_outputs=False)
         summary.append(count_decisions(table, confidence))
     result = save_csv(summary, config.SWEEP_COLUMNS, args.output_dir / config.SWEEP_TABLE_FILENAME)
     print("\nTabla comparativa:")
@@ -179,7 +180,7 @@ def main() -> int:
             run_sweep(args, video_path, frame_limit)
         else:
             table = run_pipeline(video_path, args.output_dir, args.model, args.conf,
-                                 args.white_threshold, frame_limit)
+                                 args.red_threshold, frame_limit)
             print(count_decisions(table, args.conf))
             print(f"Resultados en: {args.output_dir}")
     except (video_io.VideoError, DetectorError) as error:

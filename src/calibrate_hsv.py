@@ -1,4 +1,4 @@
-"""Herramienta de calibracion de los rangos HSV del blanco.
+"""Herramienta de calibracion de los rangos HSV del rojo.
 
 Modo grafico: ventana con trackbars y mascara en vivo.
 Modo sin pantalla (--headless): guarda mascaras de varios valores de prueba.
@@ -22,7 +22,7 @@ TRACKBAR_NAMES = ("H min", "H max", "S min", "S max", "V min", "V max")
 
 def parse_args() -> argparse.Namespace:
     """Lee los argumentos de linea de comandos."""
-    parser = argparse.ArgumentParser(description="Calibracion de rangos HSV del blanco.")
+    parser = argparse.ArgumentParser(description="Calibracion de rangos HSV del rojo.")
     parser.add_argument("--video", type=Path, default=None,
                         help="Video del que se toma el frame (por defecto, el primero de video/).")
     parser.add_argument("--frame", type=int, default=0, help="Indice del frame a usar.")
@@ -87,11 +87,12 @@ def run_gui(frame: np.ndarray) -> None:
     """Muestra frame y mascara lado a lado hasta que el usuario cierra la ventana."""
     cv2.namedWindow(config.CALIBRATION_WINDOW_NAME, cv2.WINDOW_NORMAL)
     create_trackbars()
+    print("Si H min > H max el rango da la vuelta (necesario para el rojo).")
     print("Ajusta los trackbars. Cerra la ventana o presiona q/ESC para terminar.")
     lower, upper = read_trackbars()
     while window_is_open():
         lower, upper = read_trackbars()
-        mask = color.white_mask(frame, lower, upper)
+        mask = color.red_mask(frame, lower, upper)
         mask_bgr = cv2.cvtColor(mask, cv2.COLOR_GRAY2BGR)
         cv2.imshow(config.CALIBRATION_WINDOW_NAME, np.hstack([frame, mask_bgr]))
         if cv2.waitKey(config.CALIBRATION_WAIT_MS) & 0xFF in config.CALIBRATION_QUIT_KEYS:
@@ -101,17 +102,16 @@ def run_gui(frame: np.ndarray) -> None:
 
 
 def run_headless(frame: np.ndarray, output_dir: Path) -> None:
-    """Guarda el frame y una mascara por cada combinacion de S max y V min de prueba."""
+    """Guarda el frame y una mascara por cada combinacion de S min y V min de prueba."""
     output_dir.mkdir(parents=True, exist_ok=True)
     cv2.imwrite(str(output_dir / "frame_original.png"), frame)
-    for s_max in config.CALIBRATION_SWEEP_S_MAX:
+    for s_min in config.CALIBRATION_SWEEP_S_MIN:
         for v_min in config.CALIBRATION_SWEEP_V_MIN:
-            lower = (config.HSV_LOWER[0], config.HSV_LOWER[1], v_min)
-            upper = (config.HSV_UPPER[0], s_max, config.HSV_UPPER[2])
-            mask = color.white_mask(frame, lower, upper)
-            cv2.imwrite(str(output_dir / f"mascara_Smax{s_max}_Vmin{v_min}.png"), mask)
+            lower = (config.HSV_LOWER[0], s_min, v_min)
+            mask = color.red_mask(frame, lower, config.HSV_UPPER)
+            cv2.imwrite(str(output_dir / f"mascara_Smin{s_min}_Vmin{v_min}.png"), mask)
     print(f"Mascaras guardadas en: {output_dir}")
-    print("Elegi la combinacion que mejor aisle los autos blancos y actualiza config.py.")
+    print("Elegi la combinacion que mejor aisle los autos rojos y actualiza config.py.")
 
 
 def main() -> int:
