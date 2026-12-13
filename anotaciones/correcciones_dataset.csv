@@ -1,0 +1,61 @@
+accion,imagen,x1,y1,x2,y2,clase,motivo
+borrar,seg_050,558,176,620,220,1,repetida
+borrar,seg_051,558,176,620,223,1,repetida
+borrar,seg_072,14,443,208,607,1,repetida
+borrar,seg_089,157,258,323,437,1,repetida
+borrar,seg_090,1,449,232,717,1,repetida
+borrar,seg_140,1114,312,1211,409,1,repetida
+borrar,seg_148,352,330,416,420,1,repetida
+borrar,seg_149,92,524,320,717,1,repetida
+borrar,seg_180,122,626,318,719,1,repetida
+borrar,seg_194,276,234,357,309,1,repetida
+borrar,seg_211,144,556,337,718,1,repetida
+borrar,seg_230,594,366,687,446,1,repetida
+borrar,seg_230,600,410,697,520,1,repetida
+borrar,seg_242,1062,273,1220,414,1,repetida
+borrar,seg_089,414,254,550,713,1,baranda
+borrar,seg_090,413,141,561,716,1,baranda
+borrar,seg_091,413,140,552,711,1,baranda
+borrar,seg_091,453,142,556,699,1,baranda
+borrar,seg_098,417,255,548,714,1,baranda
+borrar,seg_100,412,250,549,714,1,baranda
+borrar,seg_102,410,255,546,713,1,baranda
+borrar,seg_112,414,252,549,714,1,baranda
+borrar,seg_115,413,149,554,711,1,baranda
+borrar,seg_133,412,256,547,714,1,baranda
+borrar,seg_135,413,255,547,715,1,baranda
+borrar,seg_172,519,258,537,323,1,baranda
+borrar,seg_200,500,331,547,516,1,baranda
+borrar,seg_212,503,258,547,417,1,baranda
+borrar,seg_236,413,258,547,714,1,baranda
+borrar,seg_231,599,472,723,705,1,caja partida
+borrar,seg_231,599,550,723,705,1,caja partida
+agregar,seg_231,599,472,723,705,1,caja partida
+borrar,seg_027,0,511,127,716,1,camion y acoplado
+borrar,seg_027,1,212,352,646,0,camion y acoplado
+agregar,seg_027,0,212,352,716,0,camion y acoplado
+borrar,seg_026,146,141,384,500,1,color
+agregar,seg_026,146,141,384,500,0,color
+agregar,seg_052,1149,317,1206,372,1,faltaba
+agregar,seg_070,516,140,562,170,1,faltaba
+agregar,seg_073,0,618,75,720,1,faltaba
+agregar,seg_107,516,140,564,170,1,faltaba
+agregar,seg_181,417,140,465,174,1,faltaba
+borrar,seg_022,543,158,593,204,1,color
+agregar,seg_022,543,158,593,204,0,color
+borrar,seg_051,1069,321,1206,439,1,color
+agregar,seg_051,1069,321,1206,439,0,color
+borrar,seg_132,210,314,315,419,1,color
+agregar,seg_132,210,314,315,419,0,color
+borrar,seg_198,516,140,563,178,1,color
+agregar,seg_198,516,140,563,178,0,color
+borrar,seg_199,521,141,569,188,1,color
+agregar,seg_199,521,141,569,188,0,color
+borrar,seg_217,569,565,693,717,1,color
+agregar,seg_217,569,565,693,717,0,color
+borrar,seg_236,523,144,568,186,1,color
+agregar,seg_236,523,144,568,186,0,color
+borrar,seg_237,543,176,597,229,1,color
+agregar,seg_237,543,176,597,229,0,color
+borrar,seg_226,0,502,115,682,0,color
+agregar,seg_226,0,502,115,682,1,color

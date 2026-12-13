@@ -12,3 +12,7 @@ resultados/
 
 # Modelo preentrenado (se descarga solo la primera vez)
 *.pt
+
+# Dataset (se entrega aparte)
+dataset/
+dataset_autos_rojos.zip
